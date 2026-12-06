@@ -1,0 +1,48 @@
+{
+  "case_id": "pve-dagger-security-drone-b-2026-12-06",
+  "description": "단검 평타 · 일반 몬스터 · 고정 관통 적용 후 남은 고정 방어에 잔여 %관통을 적용하는 사례",
+  "evidence": "143%는 영상, 158%는 로그 캡처 3장. 유저가 %관통 외 스탯과 전투 조건이 같았다고 확인함.",
+  "scope": "보안 드론 B의 평타 로그만 집계. 고저 피해 묶음은 수치로 구분했으며 로그에 치명 판정은 없음.",
+  "target": { "name": "보안 드론 B", "type": "normal", "level": 150, "flat_defense": 580, "defense_pct": 55 },
+  "attacker": {
+    "level": 171,
+    "weapon": "dagger",
+    "displayed_melee_attack": 71102,
+    "displayed_physical_damage_pct": 42,
+    "displayed_crit_chance_pct": 86.1,
+    "displayed_crit_damage_pct_including_base": 941,
+    "flat_penetration": 309,
+    "final_damage_pct": 8
+  },
+  "model": {
+    "attack_input": "스탯창 근접 공격력 사용. 표시 공격력에 피해량 42%와 단검 주스탯 배율을 다시 곱하지 않음.",
+    "level_multiplier": 1.5,
+    "armor_constant": 150,
+    "crit_multiplier": 9.41,
+    "random_multiplier_range": [0.7, 1.3],
+    "expected_crit_weight": 0.861
+  },
+  "cases": [
+    {
+      "percent_penetration": 143,
+      "expected_remaining_flat_defense": 32.52,
+      "expected_noncrit_mean": 94662.43,
+      "expected_crit_mean": 890773.43,
+      "observed_lower_count": 11,
+      "observed_upper_count": 35,
+      "observed_lower_mean_approx": 96700,
+      "observed_upper_mean_approx": 890900
+    },
+    {
+      "percent_penetration": 158,
+      "expected_remaining_flat_defense": 0,
+      "expected_noncrit_mean": 115185.24,
+      "expected_crit_mean": 1083893.11,
+      "observed_lower_count": 1,
+      "observed_upper_count": 32,
+      "observed_lower_mean_approx": 101484,
+      "observed_upper_mean_approx": 1123300
+    }
+  ],
+  "expected_same_hit_type_ratio_158_over_143": 1.2168
+}

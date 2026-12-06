@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#132c32"><title>세레스 전투 계산기</title><link rel="stylesheet" href="style.css"><script defer src="engine.js"></script><script defer src="app.js"></script></head>
+<body><header class="top"><div class="wrap nav"><a class="brand" href="index.html"><span class="sigil" aria-hidden="true">✦</span> 세레스 전투 연구소</a><nav><a href="index.html" aria-current="page">계산기</a><a href="checklist.html">검증 노트</a></nav></div></header>
+<main class="wrap"><div class="intro"><h1>전투 세팅 비교</h1><p>같은 상대에게 두 세팅을 적용해 평타 피해와 스킬 조합의 효율을 비교하세요.</p></div>
+<section class="controls panel"><div><h2>전투 대상</h2><div id="modes" class="seg" aria-label="전투 대상"></div></div><div><h2>스킬 비교</h2><div id="kinds" class="seg" aria-label="스킬 비교"></div></div></section>
+<div id="result" class="result" aria-live="polite"></div>
+<div class="workspace"><section class="panel input"><div class="headrow"><h2>내 세팅</h2><button id="copy" class="quiet" type="button"></button></div><div id="tabs" class="seg tabs"></div><p class="hint">세팅 A에 정보창 수치를 입력하고 세팅 B로 복사한 뒤, 비교할 옵션이나 스킬만 바꿔 보세요.</p>
+<details class="group"><summary>내 프리셋</summary>
+<p class="sub">스탯과 스킬 조합을 따로 저장하고 현재 세팅에 불러올 수 있습니다. 같은 이름으로 저장하면 해당 종류의 프리셋을 갱신합니다. 이 브라우저 프로필에만 보관되며, 사이트 데이터를 지우면 삭제됩니다.</p>
+<div id="presets"></div></details><div id="editor"></div></section>
+<aside><section class="panel"><h2>상대 설정</h2><div id="target"></div></section><section class="panel guide">
+  <details>
+    <summary>계산 기준</summary>
+    <h3>평타와 치명타</h3>
+    <p>스탯창 공격력에는 무기 주스탯과 피해량이 이미 포함된 것으로 보고, 교체 전후의 배율 차이만 적용합니다. 1타 평균은 일반 피해 × (1 − 치확) + 치명 피해 × 치확입니다. 치확은 0~1의 확률로 환산하고, 표시 치피 941%는 9.41배로 계산합니다.</p>
+    <p>물리·마법 피해 증가는 공격 유형에 맞는 수치를 읽습니다. 코어 도감의 ‘피해’ 보너스는 세부 능력치에 ‘코어 도감 최종 피해’로 표시되며, 공식 ⑦의 최종 피해 합계에 한 번 반영합니다. <a href="https://seresonline.co.kr/guide/damage" target="_blank" rel="noopener">공식 데미지 계산 흐름 ①·⑦</a></p>
+    <h3>몬스터 방어와 레벨</h3>
+    <p>고정 관통을 먼저 고정 방어에서 뺍니다. %관통으로 몬스터 피해감소를 지우고, 남은 %관통으로 나머지 고정 방어를 줄입니다. 방어 배율은 150 ÷ (150 + 남은 방어력) × (1 − 남은 피해감소 ÷ 100)입니다. 고정 관통이 남으면 가이드의 교차 차감도 적용합니다.</p>
+    <p>보스는 내 레벨이 더 높아도 레벨 배율이 1입니다. 내가 6레벨 낮으면 0.9배, 10~19레벨 낮으면 0.5배입니다. 보스 피해 옵션은 이 레벨 배율과 함께 곱합니다.</p>
+    <h3>스킬과 60초 DPS</h3>
+    <p>한 타의 기초 피해는 공격력 또는 마력 × 타격당 계수에 총 유효 스탯 × 추가 계수를 더한 값입니다. 각 타격의 치명 기대 피해를 합산한 뒤 유효 타격 비율을 곱합니다. 스킬별 60초 총피해를 모두 더해 60으로 나누면 조합 DPS입니다.</p>
+    <p>모든 스킬이 준비된 상태에서 시작합니다. 장착한 궁극기는 0초에 1회 사용하며, 매 시전 후 최소 0.2초가 지나면 다음 스킬을 쓸 수 있습니다. 각 스킬의 쿨은 실제 시전 시점부터 셉니다. 0.2초보다 긴 개별 모션, 지속 피해의 종료 시점, 조건부 버프와 소환 피해는 실측 항목입니다.</p>
+    <h3>받는 피해</h3>
+    <p>도감의 몬스터 방관은 내가 맞을 때 적용됩니다. 피격 평균은 회피와 보호막이 없는 명중한 일반타 기준입니다. PvP 보정과 각인 적용은 검증 노트에 표시한 가정으로 계산합니다.</p>
+    <p><a href="https://seresonline.co.kr/guide/damage" target="_blank" rel="noopener">데미지 공식</a> · <a href="https://seresonline.co.kr/guide/stats" target="_blank" rel="noopener">스탯 공식</a></p>
+  </details>
+</section></aside></div>
+<section class="panel" id="breakdown"></section><div id="message" role="status"></div><footer>세레스 온라인 비공식 계산기 · 가이드 데이터 2026.11.18 · 단검 실측 2026.12.06</footer></main></body></html>
