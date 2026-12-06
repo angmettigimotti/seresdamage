@@ -38,6 +38,22 @@ a {
   color:inherit;
   text-decoration:none;
 }
+.nav .site-shortcut {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  padding:6px 12px;
+  border:1px solid #6c8785;
+  border-radius:8px;
+  font-size:14px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.nav .site-shortcut:hover, .nav .site-shortcut:focus-visible {
+  border-color:#d2e8b3;
+  color:#d2e8b3;
+}
 .nav nav {
   display:flex;
   gap:20px;
