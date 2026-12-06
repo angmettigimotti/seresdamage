@@ -70,25 +70,32 @@ approx(model.rotation(set,noCdr).rows[0].dps,ro.rows[0].perCast*9/60);
 set.slots[0].cd=10;
 approx(ro.dps,ro.rows[0].dps+ro.rows[4].dps);
 const mixed=referenceBuild();
-mixed.slots[0]={...model.emptySlot(0),enabled:true,coeff:100,cd:10,hits:4,partialCrit:true,critHits:2};
-const sample={...a,chance:75,hitFactor:4,nonCritFactor:1,dodge:0,attack:100};
-const hitTest=model.rotation(mixed,sample).rows[0];
-approx(hitTest.expectedCritHits,1.5);
-approx(hitTest.perCast,1000);
-mixed.slots[0].partialCrit=false;
-approx(model.rotation(mixed,sample).rows[0].expectedCritHits,3);
+mixed.slots[0]={...model.emptySlot(0),enabled:true,coeff:100,cd:10,hits:4};
 for(const chance of [0,75,100]){
   const direct=model.calculate({...s,chance},target,"mob");
   const row=model.rotation(mixed,direct).rows[0];
   approx(row.expectedCritHits,4*chance/100);
   approx(row.perCast,4*((1-chance/100)*direct.normal+(chance/100)*direct.critical));
 }
-const allHits=mixed.slots[0];
-allHits.partialCrit=true;
-allHits.critHits=0;
-approx(model.rotation(mixed,a).rows[0].perCast,4*a.normal);
-allHits.critHits=5;
-assert.throws(()=>model.rotation(mixed,a),/치명 가능 타수/);
+const slot=mixed.slots[0];
+slot.minCd=4;
+assert.equal(model.rotation(mixed,a).rows[0].uses,20);
+slot.useMinCd=true;
+const floor=model.rotation(mixed,a);
+approx(floor.rows[0].cooldown,4);
+assert.equal(floor.rows[0].uses,15);
+approx(floor.total,15*4*a.average,1e-6);
+approx(model.rotation(mixed,noCdr).rows[0].cooldown,10);
+approx(model.rotation(mixed,a,2).rows[0].cooldown,6);
+slot.minCd=4.5;
+approx(model.rotation(mixed,a).rows[0].cooldown,4.5);
+for(const bad of [0,-1,null,NaN,Infinity]){
+  slot.minCd=bad;
+  assert.throws(()=>model.rotation(mixed,a),/최소 쿨타임/);
+}
+slot.useMinCd=false;
+approx(model.rotation(mixed,a).rows[0].cooldown,3);
+approx(model.skillCooldown({useMinCd:true,minCd:120},true,70,2),60);
 assert.equal(model.rotation(model.emptyBuild(),a).total,0);
 const withCoreAndCoupon=model.calculate({...s,strInvested:90,strGear:10,strCore:40,strPct:100,strPctDelta:15},target,"mob");
 approx(withCoreAndCoupon.after.str,255);

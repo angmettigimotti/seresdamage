@@ -12,11 +12,11 @@ function fresh() {
       pvp:{...emptyTarget,evasion:0,defBonus:0,engrave:0,pvpScale:0,zone:0}
     }};
 }
-function readSlot(old,i){
-  const slot={...Seres.emptySlot(i),...old};
-  if(Object.hasOwn(slot,"landing")){
-    slot.miss=Number.isFinite(slot.landing)?100-slot.landing:null;
-    delete slot.landing;
+function readSlot(old={},i){
+  const slot=Seres.emptySlot(i);
+  for(const key of Object.keys(slot))if(Object.hasOwn(old,key))slot[key]=old[key];
+  if(Object.hasOwn(old,"landing")){
+    slot.miss=Number.isFinite(old.landing)?100-old.landing:null;
   }
   return slot;
 }
@@ -123,7 +123,7 @@ function renderTarget(){
   const t=target(),pvp=state.mode==="pvp";
   const f=(k,l,o={})=>field(t,k,l,{group:"target",...o});
   let content=grid([f("name","대상 이름",{type:"text"}),f("level","상대 레벨",{step:1}),f("armor",pvp?"상대 표시 방어력":"몬스터 방어력"),f("reduction",pvp?"상대 받는 피해 감소 (%)":"몬스터 피해감소 (%)",{max:100})]);
-  if(pvp)content+='<p class="warn">PvP 피해 추정 · 전용 최종 공식은 실측 대기 중입니다.</p>'+grid([f("evasion","상한 적용 전 회피 (%)"),f("defBonus","상대 방어력% 합"),f("engrave","그중 일반 각인 방어력%"),f("pvpScale","대인 피해 보정 (%)"),f("zone","일반 스킬 전장 쿨 배율")])+hint("보정값이 0이면 대인 피해 100%, 일반 스킬 쿨 ×2를 사용합니다. 궁극기는 60초입니다. 대인 방어는 고정→%관통, 방어곡선 150, 레벨 ×1로 추정합니다.");
+  if(pvp)content+='<p class="warn">현재 PvP 결과는 기존 추정식입니다. 공식 피해는 <a href="https://seresonline.co.kr/guide/pvp">세레스 PvP 계산기</a>에서 확인하세요.</p>'+grid([f("evasion","상한 적용 전 회피 (%)"),f("defBonus","상대 방어력% 합"),f("engrave","그중 일반 각인 방어력%"),f("pvpScale","대인 피해 보정 (%)"),f("zone","일반 스킬 전장 쿨 배율")])+hint("보정값이 0이면 대인 피해 100%, 일반 스킬 쿨 ×2를 사용합니다. 궁극기는 60초입니다. 기존 추정식과 공식의 차이는 검증 노트에서 볼 수 있습니다.");
   else if(state.mode==="boss")content+=hint("보스 도감의 수치를 입력하세요. 내 레벨이 높아도 최대 ×1.00이며, 낮을 때는 일반몹과 같은 단계로 감소합니다.");
   else content+=hint("몬스터 도감에 적힌 방어력과 피해감소를 입력하세요.");
   content+=group("상대 공격 · 받는 피해 비교",grid([f("incomingAttack",pvp?"상대 일반타 · 방어 적용 전":"몬스터 공격력"),f("incomingFlat","상대 고정 방관"),f("incomingPen","상대 방관 (%)")])+hint("상대 공격력 0은 미입력으로 처리합니다."),"enemyAttack");
@@ -162,8 +162,9 @@ function renderSlots(){
     html+='<details class="slot" data-detail="slot'+i+'"'+(i===0?' open':'')+'><summary><span id="slot-title-'+i+'">'+tag+' · '+escapeText(v.name||"빈 슬롯")+'</span></summary>'+f("enabled","이 슬롯 사용",{type:"check"})+
       grid([f("name","스킬 이름",{type:"text"}),f("coeff","타격당 공격력 / 마력 (%)"),f("hits","시전당 타수",{min:1,step:1}),ult?'<div class="field"><small>기본 쿨타임</small><br><b>60초 · 쿨감 제외</b></div>':f("cd","기본 쿨타임 (초)"),f("miss","빗나가는 타격 비율 (%)",{max:100}),
       f("stat","추가 스탯 계수 대상",{values:[["none","없음"],...Object.entries(statLabels)]}),f("statPct","타격당 추가 스탯 계수 (%)")])+
-      f("partialCrit","치명 가능 타수 직접 지정 (기본은 모든 타격)",{type:"check"})+
-      (v.partialCrit?grid([f("critHits","치명 가능 타수",{min:0,max:v.hits,step:1})]):"")+names+'</details>';
+      (ult?"":f("useMinCd","최소 쿨타임 사용",{type:"check"})+
+        '<div id="min-cd-'+i+'"'+(v.useMinCd?"":" hidden")+'>'+f("minCd","최소 쿨타임 (초)")+
+        hint("현재 전투 모드에서 이 스킬을 다시 쓸 수 있는 가장 짧은 시간을 입력하세요. 쿨감과 전장 배율 적용 후 이 값까지 줄어듭니다.")+'</div>')+names+'</details>';
   });
   return html+hint("빗나가는 비율이 0%면 모든 타격을, 25%면 4타 중 평균 3타를 반영합니다.")+'</div>';
 }
@@ -274,11 +275,8 @@ function changeField(el){
     updateStatTotals();
   }
   if(scope==="slot"&&key==="name")$("slot-title-"+el.dataset.slot).textContent=(el.dataset.slot==="4"?"궁극기":"일반 "+(Number(el.dataset.slot)+1))+" · "+(el.value||"빈 슬롯");
-  if(key==="weapon"||key==="partialCrit") renderEditor(true);
-  if(scope==="slot"&&key==="hits"&&obj.partialCrit){
-    const hitInput=$("editor").querySelector('[data-slot="'+el.dataset.slot+'"][data-key="critHits"]');
-    if(hitInput)hitInput.max=obj.hits;
-  }
+  if(key==="weapon")renderEditor(true);
+  if(scope==="slot"&&key==="useMinCd")$("min-cd-"+el.dataset.slot).hidden=!obj.useMinCd;
   if(scope!=="target")save();
   results();
 }
@@ -308,7 +306,8 @@ document.addEventListener("click",e=>{
   else if(act==="saveSkill"){
     const i=Number(value),v=active().slots[i];
     if(!v.name.trim()){toast("저장할 스킬 이름을 입력하세요.");return;}
-    if([v.coeff,v.hits,v.statPct,v.miss].some(x=>!Number.isFinite(x))||v.hits<1||(i<4&&!(v.cd>0))){toast("스킬 수치를 확인하세요.");return;}
+    if([v.coeff,v.hits,v.statPct,v.miss].some(x=>!Number.isFinite(x))||v.hits<1){toast("스킬 수치를 확인하세요.");return;}
+    try{Seres.skillCooldown(v,i===4,0,1);}catch(e){toast(e.message);return;}
     const id=(i===4?"u/":"s/")+v.name.trim();
     state.library=state.library.filter(z=>z.id!==id).concat({id,ult:i===4,skill:clone(v)});
     toast(save()?"현재 브라우저에 스킬을 저장했어요.":"브라우저 저장 공간을 확인하세요.");

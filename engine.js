@@ -106,28 +106,33 @@ const Seres = (() => {
     const intCdr = n => Math.min(50,n*.05);
     const cooldownReduction=clamp(s.cdr+s.cdrDelta+intCdr(after.int)-intCdr(before.int),0,70);
     if (![average,critical].every(Number.isFinite)) throw Error("계산 범위를 넘었어요.");
-    return {normal,critical,average,hitFactor,nonCritFactor:damageFactor*(1-dodge/100),cooldownReduction,armor,level,pen,flat,chance,critPct,attack,boss,damage,dodge,after,
+    return {normal,critical,average,hitFactor,cooldownReduction,armor,level,pen,flat,chance,critPct,attack,boss,damage,dodge,after,
       low:normal*.7,high:normal*1.3,critLow:critical*.7,critHigh:critical*1.3};
   }
   const fightSeconds=60;
   const castInterval=0.2;
   const timeTolerance=1e-10;
+  function skillCooldown(slot,ultimate,reduction,zoneFactor) {
+    if (ultimate) return 60;
+    if (!Number.isFinite(slot.cd) || slot.cd<=0) throw Error("일반 스킬 기본 쿨타임은 0초보다 커야 해요.");
+    if (slot.useMinCd && (!Number.isFinite(slot.minCd) || slot.minCd<=0))
+      throw Error("최소 쿨타임을 사용하려면 0초보다 큰 값을 입력하세요.");
+    const reduced=slot.cd*(1-reduction/100)*zoneFactor;
+    if (!Number.isFinite(reduced) || reduced<=0) throw Error("적용할 쿨타임을 확인하세요.");
+    return slot.useMinCd ? Math.max(reduced,slot.minCd) : reduced;
+  }
   function rotation(build, profile, zoneFactor=1) {
     const rows=build.slots.map((slot,index)=>{
       if (!slot.enabled) return null;
       const ultimate=index===4;
-      const cooldown=ultimate ? 60 : slot.cd*(1-profile.cooldownReduction/100)*zoneFactor;
-      if (!Number.isFinite(cooldown) || cooldown<=0) throw Error("일반 스킬 기본 쿨타임은 0초보다 커야 해요.");
+      const cooldown=skillCooldown(slot,ultimate,profile.cooldownReduction,zoneFactor);
       if (!Number.isInteger(slot.hits) || slot.hits<1 || !Number.isFinite(slot.miss) || slot.miss<0 || slot.miss>100)
         throw Error("스킬의 타수와 적중 비율을 확인하세요.");
       const extra=slot.stat==="none" ? 0 : profile.after[slot.stat]*slot.statPct/100;
-      const eligible=slot.partialCrit ? slot.critHits : slot.hits;
-      if (!Number.isInteger(eligible) || eligible<0 || eligible>slot.hits)
-        throw Error("치명 가능 타수는 0부터 해당 스킬의 타수까지 입력하세요.");
       const basePerHit=profile.attack*slot.coeff/100+extra;
       const landed=1-slot.miss/100;
-      const perCast=basePerHit*(eligible*profile.hitFactor+(slot.hits-eligible)*profile.nonCritFactor)*landed;
-      const expectedCritHits=eligible*profile.chance/100*landed*(1-profile.dodge/100);
+      const perCast=basePerHit*slot.hits*profile.hitFactor*landed;
+      const expectedCritHits=slot.hits*profile.chance/100*landed*(1-profile.dodge/100);
       return {name:slot.name||("슬롯 "+(index+1)),ultimate,cooldown,perCast,expectedCritHits,
         firstCast:null,uses:0,total:0,dps:0};
     });
@@ -156,7 +161,7 @@ const Seres = (() => {
     return {rows,total,dps:total/fightSeconds};
   }
   function emptySlot(index) {
-    return {enabled:false,name:"",coeff:0,stat:"none",statPct:0,hits:1,partialCrit:false,critHits:0,cd:index===4?60:0,miss:0};
+    return {enabled:false,name:"",coeff:0,stat:"none",statPct:0,hits:1,cd:index===4?60:0,useMinCd:false,minCd:0,miss:0};
   }
   function emptyBuild() {
     const s={weapon:"",level:0,attack:0,flat:0,pen:0,
@@ -169,6 +174,6 @@ const Seres = (() => {
     for(const k of ["all","attack","damage","final","boss","chance","crit","flat","pen"]) s[k+"Delta"]=0;
     return s;
   }
-  return {weapons,stats,thresholds,calculate,totalStat,sheetStats,displayAttackFromBase,levelFactor,defense,incomingHit,rotation,fightSeconds,emptySlot,emptyBuild};
+  return {weapons,stats,thresholds,calculate,totalStat,sheetStats,displayAttackFromBase,levelFactor,defense,incomingHit,rotation,skillCooldown,fightSeconds,emptySlot,emptyBuild};
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=Seres;
