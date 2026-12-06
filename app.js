@@ -123,7 +123,7 @@ function renderTarget(){
   const t=target(),pvp=state.mode==="pvp";
   const f=(k,l,o={})=>field(t,k,l,{group:"target",...o});
   let content=grid([f("name","대상 이름",{type:"text"}),f("level","상대 레벨",{step:1}),f("armor",pvp?"상대 표시 방어력":"몬스터 방어력"),f("reduction",pvp?"상대 받는 피해 감소 (%)":"몬스터 피해감소 (%)",{max:100})]);
-  if(pvp)content+='<p class="warn">현재 PvP 결과는 기존 추정식입니다. 공식 피해는 <a href="https://seresonline.co.kr/guide/pvp">세레스 PvP 계산기</a>에서 확인하세요.</p>'+grid([f("evasion","상한 적용 전 회피 (%)"),f("defBonus","상대 방어력% 합"),f("engrave","그중 일반 각인 방어력%"),f("pvpScale","대인 피해 보정 (%)"),f("zone","일반 스킬 전장 쿨 배율")])+hint("보정값이 0이면 대인 피해 100%, 일반 스킬 쿨 ×2를 사용합니다. 궁극기는 60초입니다.");
+  if(pvp)content+='<p class="warn">PvP 공식 미구현 · 현재 표시되는 피해는 임시 추정치입니다. <a href="https://seresonline.co.kr/guide/pvp">세레스 공식 PvP 계산기</a></p>'+grid([f("evasion","상한 적용 전 회피 (%)"),f("defBonus","상대 방어력% 합"),f("engrave","그중 일반 각인 방어력%"),f("pvpScale","대인 피해 보정 (%)"),f("zone","일반 스킬 전장 쿨 배율")])+hint("보정값이 0이면 대인 피해 100%, 일반 스킬 쿨 ×2를 사용합니다. 궁극기는 60초입니다.");
   else if(state.mode==="boss")content+=hint("보스 도감의 수치를 입력하세요. 내 레벨이 높아도 최대 ×1.00이며, 낮을 때는 일반몹과 같은 단계로 감소합니다.");
   else content+=hint("몬스터 도감에 적힌 방어력과 피해감소를 입력하세요.");
   content+=group("상대 공격 · 받는 피해 비교",grid([f("incomingAttack",pvp?"상대 일반타 · 방어 적용 전":"몬스터 공격력"),f("incomingFlat","상대 고정 방관"),f("incomingPen","상대 방관 (%)")])+hint("상대 공격력 0은 미입력으로 처리합니다."),"enemyAttack");
@@ -188,7 +188,7 @@ function updateStatTotals(){
   }
 }
 function renderControls(){
-  tabs("modes",[["mob","일반몹"],["boss","보스"],["pvp","PvP"]],state.mode,"mode");
+  tabs("modes",[["mob","일반몹"],["boss","보스"],["pvp","PvP (미구현)"]],state.mode,"mode");
   tabs("kinds",[["plain","조건 없음"],["skills","스킬 조합"]],state.kind,"kind");
 }
 const numericBuildKeys=Object.entries(Seres.emptyBuild()).filter(([,v])=>typeof v==="number").map(([k])=>k);
